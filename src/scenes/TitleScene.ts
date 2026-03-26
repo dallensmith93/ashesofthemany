@@ -1,9 +1,18 @@
 import Phaser from "phaser";
-import { TextureKeys } from "../assets/keys";
-import { ButtonEdgeTracker, getPad, Pad } from "../input/gamepad";
+import { TextureKeys, AudioKeys } from "../assets/keys";
+import {
+  ButtonEdgeTracker,
+  getPad,
+  isPlayStationStyle,
+  Pad,
+  PadSony,
+} from "../input/gamepad";
+import { R } from "../registry/GameRegistry";
+import { playMusic, sfxMenuMove, sfxMenuSelect } from "../systems/AudioManager";
 import { fadeToScene } from "../utils/sceneTransition";
+import { openOptionsModal } from "../ui/GameMenus";
 
-const OPTIONS = ["New Game", "Exit"] as const;
+const OPTIONS = ["New Game", "Continue", "Options", "Exit"] as const;
 
 export class TitleScene extends Phaser.Scene {
   private selected = 0;
@@ -11,6 +20,7 @@ export class TitleScene extends Phaser.Scene {
   private lastMove = 0;
   private readonly padEdge = new ButtonEdgeTracker();
   private lastStickNav = 0;
+  private toast?: Phaser.GameObjects.Text;
 
   constructor() {
     super("TitleScene");
@@ -18,11 +28,19 @@ export class TitleScene extends Phaser.Scene {
 
   create(): void {
     const { width, height } = this.scale;
+    const fsTitle = `${Math.max(42, Math.round(height * 0.078))}px`;
+    const fsMenu = `${Math.max(22, Math.round(height * 0.028))}px`;
+    const fsDash = `${Math.max(20, Math.round(height * 0.026))}px`;
+    const menuLine = Math.max(40, Math.round(height * 0.055));
+    const fsHint = `${Math.max(16, Math.round(height * 0.022))}px`;
+
+    playMusic(this, AudioKeys.TitleBgm, { loop: true, volume: 0.35, fadeIn: 900 });
 
     const bg = this.add
       .image(0, 0, TextureKeys.TitleBg)
       .setOrigin(0, 0)
-      .setDisplaySize(width, height);
+      .setDisplaySize(width, height)
+      .setDepth(0);
     bg.setAlpha(0.85);
     this.tweens.add({
       targets: bg,
@@ -35,17 +53,19 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .rectangle(0, 0, width, height, 0x000000, 0.35)
-      .setOrigin(0, 0);
+      .rectangle(0, 0, width, height, 0x000000, 0.38)
+      .setOrigin(0, 0)
+      .setDepth(1);
 
     const title = this.add
-      .text(width / 2, height * 0.28, "ASHES OF THE MANY", {
+      .text(width / 2, height * 0.26, "ASHES OF THE MANY", {
         fontFamily: "Georgia, serif",
-        fontSize: "58px",
+        fontSize: fsTitle,
         color: "#dfe6ee",
         align: "center",
       })
       .setOrigin(0.5)
+      .setDepth(40)
       .setAlpha(0);
     this.tweens.add({
       targets: title,
@@ -55,25 +75,28 @@ export class TitleScene extends Phaser.Scene {
     });
 
     this.add
-      .text(width / 2, height * 0.38, "—", {
+      .text(width / 2, height * 0.36, "—", {
         fontFamily: "Georgia, serif",
-        fontSize: "22px",
+        fontSize: fsDash,
         color: "#6a7488",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(40);
 
-    const startY = height * 0.52;
+    const startY = height * 0.48;
     OPTIONS.forEach((label, i) => {
       const t = this.add
-        .text(width / 2, startY + i * 52, label, {
+        .text(width / 2, startY + i * menuLine, label, {
           fontFamily: "monospace",
-          fontSize: "30px",
+          fontSize: fsMenu,
           color: "#8890a0",
           align: "center",
         })
         .setOrigin(0.5)
+        .setDepth(50)
         .setInteractive({ useHandCursor: true })
         .on("pointerover", () => {
+          if (this.selected !== i) sfxMenuMove(this);
           this.selected = i;
           this.refreshMenu();
         })
@@ -105,12 +128,13 @@ export class TitleScene extends Phaser.Scene {
     this.refreshMenu();
 
     this.add
-      .text(width / 2, height - 36, "↑↓ / D-pad   ENTER / A   click", {
+      .text(width / 2, height - height * 0.035, "↑↓ / D-pad / stick   ENTER / A / Start   click", {
         fontFamily: "monospace",
-        fontSize: "18px",
+        fontSize: fsHint,
         color: "#4a5060",
       })
-      .setOrigin(0.5);
+      .setOrigin(0.5)
+      .setDepth(50);
 
     this.cameras.main.fadeIn(500, 0, 0, 0);
   }
@@ -132,7 +156,13 @@ export class TitleScene extends Phaser.Scene {
       this.moveSel(ly < 0 ? -1 : 1);
     }
 
-    if (this.padEdge.justDown(pad, Pad.A)) {
+    const ps = isPlayStationStyle(pad);
+    if (
+      this.padEdge.justDown(pad, Pad.A) ||
+      this.padEdge.justDown(pad, Pad.START) ||
+      (ps && this.padEdge.justDown(pad, PadSony.OPTIONS)) ||
+      (ps && this.padEdge.justDown(pad, PadSony.X))
+    ) {
       this.choose(this.selected);
     }
   }
@@ -141,6 +171,7 @@ export class TitleScene extends Phaser.Scene {
     const now = this.time.now;
     if (now - this.lastMove < 160) return;
     this.lastMove = now;
+    sfxMenuMove(this);
     this.selected = Phaser.Math.Wrap(this.selected + delta, 0, OPTIONS.length);
     this.refreshMenu();
   }
@@ -148,17 +179,58 @@ export class TitleScene extends Phaser.Scene {
   private refreshMenu(): void {
     this.labels.forEach((t, i) => {
       const on = i === this.selected;
-      t.setColor(on ? "#e8ecf4" : "#8890a0");
+      const disabled = OPTIONS[i] === "Continue" && !this.game.registry.get(R.saveExists);
+      t.setColor(disabled ? "#4a5060" : on ? "#e8ecf4" : "#8890a0");
       t.setStyle({ fontStyle: on ? "bold" : "normal" });
-      if (on) t.setScale(1.04);
-      else t.setScale(1);
+      t.setScale(on ? 1.04 : 1);
+    });
+  }
+
+  private showToast(msg: string): void {
+    this.toast?.destroy();
+    const w = this.scale.width;
+    const h = this.scale.height;
+    this.toast = this.add
+      .text(w / 2, h * 0.72, msg, {
+        fontFamily: "monospace",
+        fontSize: `${Math.max(16, Math.round(h * 0.022))}px`,
+        color: "#8ec5ff",
+        align: "center",
+        wordWrap: { width: w - Math.round(h * 0.08) },
+      })
+      .setOrigin(0.5)
+      .setDepth(5000);
+    this.toast.setAlpha(0);
+    this.tweens.add({
+      targets: this.toast,
+      alpha: 1,
+      duration: 220,
+    });
+    this.time.delayedCall(2800, () => {
+      this.toast?.destroy();
+      this.toast = undefined;
     });
   }
 
   private choose(index: number): void {
     const opt = OPTIONS[index];
+    sfxMenuSelect(this);
     if (opt === "New Game") {
+      // Let PrologueScene `playMusic` fade out title BGM — do not stop/tween on this scene
+      // or tweens die when Title shuts down mid-fade and audio breaks.
       fadeToScene(this, "PrologueScene", undefined, 450);
+      return;
+    }
+    if (opt === "Continue") {
+      if (!this.game.registry.get(R.saveExists)) {
+        this.showToast("No save data yet. Continue is disabled.");
+        return;
+      }
+      fadeToScene(this, "GameScene", undefined, 450);
+      return;
+    }
+    if (opt === "Options") {
+      openOptionsModal(this, this.game, () => {});
       return;
     }
     if (opt === "Exit") {
@@ -170,7 +242,7 @@ export class TitleScene extends Phaser.Scene {
       this.add
         .text(this.scale.width / 2, this.scale.height / 2 + 120, "You can close this window.", {
           fontFamily: "Georgia, serif",
-          fontSize: "22px",
+          fontSize: "18px",
           color: "#8a90a0",
         })
         .setOrigin(0.5);

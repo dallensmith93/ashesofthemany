@@ -1,17 +1,83 @@
-/** Central audio keys — file: public/assets/audio/bgm.mp3 */
-export const AudioKeys = {
-  Bgm: "bgm",
+const A = "/assets";
+
+/** Load paths (public folder) — swap files without renaming keys. */
+export const AssetPaths = {
+  intro: {
+    bg1: `${A}/backgrounds/intro/background_intro_1.png`,
+    bg2: `${A}/backgrounds/intro/background_intro_2.png`,
+    bg3: `${A}/backgrounds/intro/background_intro_3.png`,
+    kaelIntro: `${A}/sprites/cutscene/kael_intro.png`,
+    silhouetteGroup: `${A}/sprites/cutscene/silhouette_group.png`,
+    halcyonDrone: `${A}/sprites/cutscene/halcyon_drone.png`,
+    ashOverlay: `${A}/sprites/cutscene/ash_overlay.png`,
+    fogOverlay: `${A}/sprites/cutscene/fog_overlay.png`,
+    introMusic: `${A}/audio/music/intro_music.mp3`,
+  },
+  prologue: {
+    zone1: `${A}/backgrounds/prologue/prologue_zone_1.png`,
+    zone2: `${A}/backgrounds/prologue/prologue_zone_2.png`,
+    ruinsOverlay: `${A}/backgrounds/prologue/prologue_ruins_overlay.png`,
+    terminal: `${A}/backgrounds/prologue/prologue_terminal.png`,
+    explorationMusic: `${A}/audio/music/exploration_music.mp3`,
+    tensionMusic: `${A}/audio/music/tension_music.mp3`,
+    battleMusic: `${A}/audio/music/battle_music.mp3`,
+  },
+  legacy: {
+    titleBg: `${A}/backgrounds/title-bg.png`,
+    area01: `${A}/backgrounds/area-01-bg.png`,
+    uiPanel: `${A}/ui/panel-pixel.png`,
+    tileConcrete: `${A}/tiles/concrete-01.png`,
+    letterbox: `${A}/cutscenes/letterbox.png`,
+    titleBgm: `${A}/audio/bgm.mp3`,
+  },
+  sfx: {
+    encounter: `${A}/audio/sfx/encounter_sfx.wav`,
+    dialogueAdvance: `${A}/audio/sfx/dialogue_advance.wav`,
+    menuMove: `${A}/audio/sfx/menu_move.wav`,
+    menuSelect: `${A}/audio/sfx/menu_select.wav`,
+    itemUse: `${A}/audio/sfx/item_use.wav`,
+  },
 } as const;
 
-/** Central texture keys — swap files under public/assets without renaming keys. */
 export const TextureKeys = {
-  IntroBg: "intro-bg",
+  IntroBg1: "intro-bg-1",
+  IntroBg2: "intro-bg-2",
+  IntroBg3: "intro-bg-3",
+  KaelIntro: "kael-intro",
+  SilhouetteGroup: "silhouette-group",
+  HalcyonDrone: "halcyon-drone",
+  AshOverlay: "ash-overlay",
+  FogOverlay: "fog-overlay",
+  PrologueZ1: "prologue-z1",
+  PrologueZ2: "prologue-z2",
+  PrologueRuins: "prologue-ruins",
+  PrologueTerminalArt: "prologue-terminal-art",
+  KaelIdle: "kael-idle",
+  KaelWalk: "kael-walk",
+  KaelBattleIdle: "kael-battle-idle",
+  KaelAttack: "kael-attack",
+  LyraIdle: "lyra-idle",
+  LyraTalk: "lyra-talk",
+  EnemyScavengerIdle: "enemy-scavenger-idle",
+  EnemyScavengerWalk: "enemy-scavenger-walk",
+  EnemyScavengerBattle: "enemy-scavenger-battle",
   TitleBg: "title-bg",
   Area01Bg: "area-01-bg",
-  PlayerIdle: "player-idle",
-  PlayerWalk: "player-walk",
-  NpcTerminal: "npc-terminal",
   UiPanel: "ui-panel-pixel",
   TileConcrete: "tile-concrete",
   CutsceneFrame: "cutscene-letterbox",
+  NpcTerminal: "npc-terminal",
+} as const;
+
+export const AudioKeys = {
+  TitleBgm: "bgm",
+  IntroMusic: "intro-music",
+  ExplorationMusic: "exploration-music",
+  TensionMusic: "tension-music",
+  BattleMusic: "battle-music",
+  SfxEncounter: "sfx-encounter",
+  SfxDialogueAdvance: "sfx-dialogue-advance",
+  SfxMenuMove: "sfx-menu-move",
+  SfxMenuSelect: "sfx-menu-select",
+  SfxItemUse: "sfx-item-use",
 } as const;
