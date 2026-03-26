@@ -1,0 +1,20 @@
+{
+  "name": "ashes-of-the-many",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "gen-assets": "node scripts/gen-placeholders.mjs",
+    "ensure-bgm": "node scripts/ensure-bgm.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.80.1"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11"
+  }
+}
